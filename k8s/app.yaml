@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Service
+metadata: { name: rules-engine }
+spec: { selector: { app: rules-engine }, ports: [{ port: 8080 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: rules-engine }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: rules-engine } }
+  template:
+    metadata: { labels: { app: rules-engine } }
+    spec:
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: rules-engine:local
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080 }]
+          env:
+            - { name: DB_URL, value: "jdbc:postgresql://postgres:5432/rules" }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: postgres, key: password } } }
+          resources: { requests: { cpu: 200m, memory: 384Mi }, limits: { memory: 512Mi } }
+          startupProbe: { httpGet: { path: /actuator/health/liveness, port: 8080 }, periodSeconds: 2, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /actuator/health/readiness, port: 8080 }, periodSeconds: 3 }
+          livenessProbe: { httpGet: { path: /actuator/health/liveness, port: 8080 }, periodSeconds: 10 }
+          # Keep serving for 5 seconds while the Service stops sending new requests here,
+          # and tell clients to close their open connections (see DrainFilter.java).
+          lifecycle: { preStop: { exec: { command: [sh, -c, "touch /tmp/draining; sleep 5"] } } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: rules-engine }
+spec: { minAvailable: 2, selector: { matchLabels: { app: rules-engine } } }

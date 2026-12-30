@@ -1,0 +1,28 @@
+# One copy, for local practice. In a real system use a managed database such as Cloud SQL or RDS.
+apiVersion: v1
+kind: Service
+metadata: { name: postgres }
+spec: { selector: { app: postgres }, ports: [{ port: 5432 }], clusterIP: None }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: postgres }
+spec:
+  serviceName: postgres
+  selector: { matchLabels: { app: postgres } }
+  template:
+    metadata: { labels: { app: postgres } }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          env:
+            - { name: POSTGRES_DB, value: rules }
+            - { name: POSTGRES_USER, value: rules }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: postgres, key: password } } }
+            - { name: PGDATA, value: /data/pg }
+          readinessProbe: { exec: { command: [pg_isready, -U, rules, -h, 127.0.0.1] }, periodSeconds: 3 }
+          volumeMounts: [{ name: data, mountPath: /data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 1Gi } } }

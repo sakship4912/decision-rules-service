@@ -1,0 +1,9 @@
+body { font: 16px/1.5 system-ui, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; color: #1c2430; }
+fieldset { border: 1px solid #c5ccd6; border-radius: 6px; margin: 1rem 0; display: grid; gap: .6rem; }
+label { display: grid; gap: .2rem; font-weight: 600; }
+input, select, textarea { font: inherit; font-weight: 400; padding: .4rem; border: 1px solid #7b8794; border-radius: 4px; }
+textarea { font-family: ui-monospace, monospace; font-size: .9rem; min-height: 5rem; }
+button { font: inherit; padding: .4rem .9rem; margin-right: .5rem; border: 1px solid #1f4fa3; border-radius: 4px; background: #fff; color: #1f4fa3; }
+button.main { background: #1f4fa3; color: #fff; }
+button:disabled { opacity: .45; }
+li button { margin-left: .75rem; }

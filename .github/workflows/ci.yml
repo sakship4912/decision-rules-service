@@ -1,0 +1,45 @@
+name: CI
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_DB: rules, POSTGRES_USER: rules, POSTGRES_PASSWORD: rules }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U rules" --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test && npm run build
+        working-directory: web
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B verify
+        working-directory: service
+      - run: docker build -t rules-engine:local .
+
+  kubernetes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - uses: grafana/setup-k6-action@v1
+      - name: Start three copies on a local cluster
+        run: ./run_k8s.sh
+      - name: Load test through a node port
+        run: |
+          kubectl patch service rules-engine -p '{"spec":{"type":"NodePort"}}'
+          node=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}')
+          port=$(kubectl get service rules-engine -o jsonpath='{.spec.ports[0].nodePort}')
+          (sleep 14; kubectl delete "$(kubectl get pod -l app=rules-engine -o name | head -1)" --wait=false) &
+          URL="http://$node:$port" RATE=100 k6 run load/decisions.js
+          wait
+      - if: failure()
+        run: kubectl get pods; kubectl logs -l app=rules-engine --tail=50
