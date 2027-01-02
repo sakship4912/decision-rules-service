@@ -1,0 +1,6 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="regression" parallel="tests" thread-count="2" data-provider-thread-count="4">
+  
+  <test name="API" parallel="methods" thread-count="4"><classes><class name="qa.SuiteSetup"/><class name="qa.DecisionApiTest"/></classes></test>
+  <test name="Web page"><classes><class name="qa.RulesPageTest"/></classes></test>
+</suite>

@@ -19,6 +19,7 @@ Open http://localhost:8080. To ask for a decision:
 ## Test it
 - `cd web && npm test`: 3 tests
 - `cd service && mvn verify`: 29 tests (PostgreSQL must be running)
+- `tests/ci.sh`: 25 API and browser tests on the built Docker image, see [tests](tests/README.md)
 
 ## Kubernetes
 `./run_k8s.sh` builds everything and starts three copies on a local cluster. It also needs `kind` and `kubectl`.
